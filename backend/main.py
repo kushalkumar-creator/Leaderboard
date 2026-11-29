@@ -737,6 +737,7 @@ def get_scheduler_service():
             process_user=_process_user,
             load_course_rows=_load_course_rows,
             validate_course_workbook=validate_course_workbook_exists,
+            on_cycle_complete=lambda _summary: _invalidate_leaderboard_cache(),
         )
     return _scheduler_instance
 

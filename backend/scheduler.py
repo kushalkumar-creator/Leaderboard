@@ -47,9 +47,9 @@ CYCLE_LOCK_KEY = 731_804_161_2027
 
 @dataclass(frozen=True)
 class SchedulerConfig:
-    interval_minutes: int = 60
+    interval_minutes: int = 5
     concurrency: int = 5
-    # Default true to run once immediately on startup as required, then repeat hourly.
+    # Default true to run once immediately on startup as required, then repeat every 5 minutes.
     run_initial_cycle: bool = True
     launch_timeout_ms: int = DEFAULT_LAUNCH_TIMEOUT_MS
     navigation_timeout_ms: int = DEFAULT_NAVIGATION_TIMEOUT_MS
@@ -59,7 +59,7 @@ class SchedulerConfig:
     @classmethod
     def from_env(cls) -> "SchedulerConfig":
         return cls(
-            interval_minutes=max(1, int(os.getenv("SCRAPE_INTERVAL_MINUTES", "60"))),
+            interval_minutes=max(1, int(os.getenv("SCRAPE_INTERVAL_MINUTES", "5"))),
             concurrency=max(1, int(os.getenv("SCRAPE_CONCURRENCY", "5"))),
             run_initial_cycle=os.getenv("SCRAPE_RUN_INITIAL", "true").strip().lower()
             in {"1", "true", "yes", "on"},
@@ -81,6 +81,7 @@ class ScrapeSchedulerService:
         scheduler: BackgroundScheduler | None = None,
         load_course_rows: Callable[..., list[dict]] = _load_course_rows,
         validate_course_workbook: Callable[..., object] = validate_course_workbook_exists,
+        on_cycle_complete: Callable[[dict], None] | None = None,
     ) -> None:
         self.config = config or SchedulerConfig.from_env()
         self.process_user = process_user
@@ -89,6 +90,7 @@ class ScrapeSchedulerService:
         self.scheduler = scheduler or BackgroundScheduler(timezone="UTC")
         self.load_course_rows = load_course_rows
         self.validate_course_workbook = validate_course_workbook
+        self.on_cycle_complete = on_cycle_complete
         self._cycle_running = threading.Lock()
         self._shutdown = threading.Event()
         self._installed_signal_handlers = False
@@ -220,6 +222,11 @@ class ScrapeSchedulerService:
                 summary["ended_at"],
             )
             self._cycle_running.release()
+            if self.on_cycle_complete is not None and summary.get("status") == "completed":
+                try:
+                    self.on_cycle_complete(dict(summary))
+                except Exception:
+                    logger.exception("on_cycle_complete callback failed")
 
     def get_status(self) -> dict:
         next_run_iso = None
@@ -283,6 +290,7 @@ class ScrapeSchedulerService:
             replace_existing=True,
             coalesce=True,
             max_instances=1,
+            misfire_grace_time=60,
             kwargs={"trigger": "interval"},
         )
         self.scheduler.start()

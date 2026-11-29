@@ -21,7 +21,7 @@ See `.env.example` for the full list. Key variables:
 - `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`, `DB_POOL_RECYCLE` – SQLAlchemy pool tuning (size for API + worker concurrency within DB connection limits).
 
 ### Scheduler worker
-- `SCRAPE_INTERVAL_MINUTES` (default 60)
+- `SCRAPE_INTERVAL_MINUTES` (default 5)
 - `SCRAPE_CONCURRENCY` (default 3)
 - `SCRAPE_RUN_INITIAL` (default `false` to avoid unnecessary full scrape on every restart; set `true` only if desired)
 - `SCRAPE_LAUNCH_TIMEOUT_MS`, `SCRAPE_NAVIGATION_TIMEOUT_MS`, `SCRAPE_OPERATION_TIMEOUT_MS`

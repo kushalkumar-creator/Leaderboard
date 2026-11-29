@@ -71,7 +71,7 @@ services:
       DATABASE_URL: postgresql+psycopg://tracker_user:tracker_password@postgres:5432/google_skills_tracker
       COURSE_WORKBOOK_PATH: /app/data/course.xlsx
       PARTICIPANT_WORKBOOK_PATH: /app/data/clean_participants.xlsx
-      SCRAPE_INTERVAL_MINUTES: "60"
+      SCRAPE_INTERVAL_MINUTES: "5"
       SCRAPE_CONCURRENCY: "3"
       SCRAPE_RUN_INITIAL: "true"
       SCRAPE_LAUNCH_TIMEOUT_MS: "30000"
